@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# .NET build output
+bin/
+obj/
+publish/
+*.dll
+*.pdb
+*.exe
+
+# Logs
+*.log
+logs/
+
+# Environment & secrets
+.env
+.env.*
+appsettings.*.local.json
+
+# IDE / OS
+.vs/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Frontend build
+frontend/build/
+frontend/gatepass-ui/build/
