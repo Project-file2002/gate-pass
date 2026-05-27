@@ -1,13 +1,22 @@
-import React from 'react';
+import clsx from 'clsx';
+
+function Bar({ width = '70%', height = 'h-3', className = '' }) {
+  return (
+    <div
+      style={{ width }}
+      className={clsx('skeleton', height, className)}
+    />
+  );
+}
 
 function SkeletonCard({ lines = 4, type = 'card' }) {
   if (type === 'table') {
     return (
-      <div style={{ padding: '20px', background: '#fff', borderRadius: '10px', border: '1px solid #e9ecef' }}>
+      <div className="card p-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} style={{ display: 'flex', gap: '16px', marginBottom: '12px' }}>
-            {Array.from({ length: 6 }).map((_, j) => (
-              <div key={j} style={skeletonStyle({ width: j === 1 ? '120px' : '80px' })} />
+          <div key={i} className="flex gap-4 mb-3">
+            {Array.from({ length: 6 }).map((__, j) => (
+              <Bar key={j} width={j === 1 ? '120px' : '80px'} />
             ))}
           </div>
         ))}
@@ -16,37 +25,25 @@ function SkeletonCard({ lines = 4, type = 'card' }) {
   }
 
   return (
-    <div style={{
-      background: '#fff',
-      borderRadius: '10px',
-      border: '1px solid #e9ecef',
-      overflow: 'hidden',
-    }}>
-      <div style={{ padding: '10px 14px', background: '#f8f9fa', borderBottom: '1px solid #e9ecef' }}>
-        <div style={skeletonStyle({ width: '60%', height: '14px' })} />
+    <div className="card overflow-hidden">
+      <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
+        <Bar width="60%" height="h-3.5" />
       </div>
-      <div style={{ padding: '12px 14px' }}>
+      <div className="px-4 py-3 space-y-2">
         {Array.from({ length: lines }).map((_, i) => (
-          <div key={i} style={{ ...skeletonStyle({ width: `${70 + Math.random() * 30}%`, height: '12px' }), marginBottom: '8px' }} />
+          <Bar key={i} width={`${70 + ((i * 7) % 30)}%`} />
         ))}
       </div>
-      <div style={{ display: 'flex', borderTop: '1px solid #e9ecef' }}>
-        <div style={{ flex: 1, padding: '12px', ...skeletonStyle({ width: '100%', height: '16px', borderRadius: 0 }) }} />
-        <div style={{ flex: 1, padding: '12px', ...skeletonStyle({ width: '100%', height: '16px', borderRadius: 0, borderLeft: '1px solid #e9ecef' }) }} />
+      <div className="flex border-t border-slate-200">
+        <Bar width="100%" height="h-10" className="!rounded-none flex-1" />
+        <Bar
+          width="100%"
+          height="h-10"
+          className="!rounded-none flex-1 border-l border-slate-200"
+        />
       </div>
     </div>
   );
-}
-
-function skeletonStyle({ width, height = '12px', borderRadius = '4px' }) {
-  return {
-    width,
-    height,
-    borderRadius,
-    background: 'linear-gradient(90deg, #e9ecef 25%, #f8f9fa 50%, #e9ecef 75%)',
-    backgroundSize: '200% 100%',
-    animation: 'pulse 1.5s ease-in-out infinite',
-  };
 }
 
 export default SkeletonCard;

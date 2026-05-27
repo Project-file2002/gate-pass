@@ -1,176 +1,132 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { api } from '../../services/api';
-import { useApi } from '../../hooks/useApi';
+import { useState } from 'react';
+import clsx from 'clsx';
 import { useToast } from '../common/Toast';
+import {
+  usePendingPasses,
+  useArchivedPasses,
+  useApprovePass,
+  useRejectPass,
+} from '../../queries/passes';
 import PendingQueue from './PendingQueue';
 import ArchivedRecords from './ArchivedRecords';
 
-const AUTO_REFRESH_INTERVAL = 10000;
-
 function WardenDashboard() {
   const [tab, setTab] = useState('pending');
-  const [actionLoading, setActionLoading] = useState(false);
+  const [searchStudentId, setSearchStudentId] = useState('');
   const toast = useToast();
-  const intervalRef = useRef(null);
 
-  const pendingApi = useApi(api.getPendingPasses);
-  const archivedApi = useApi(api.getArchivedPasses);
+  const pendingQuery = usePendingPasses();
+  const archivedQuery = useArchivedPasses(searchStudentId, {
+    enabled: tab === 'archived',
+  });
 
-  const loadPending = useCallback(() => pendingApi.execute(), []);
-  const loadArchived = useCallback((studentId) => archivedApi.execute(studentId), []);
+  const approveMutation = useApprovePass();
+  const rejectMutation = useRejectPass();
 
-  useEffect(() => {
-    loadPending();
-    intervalRef.current = setInterval(loadPending, AUTO_REFRESH_INTERVAL);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [loadPending]);
+  const actionLoading = approveMutation.isPending || rejectMutation.isPending;
 
   async function handleApprove(passId) {
-    setActionLoading(true);
     try {
-      await api.approvePass(passId);
+      await approveMutation.mutateAsync(passId);
       toast('Pass approved successfully', 'success');
-      await loadPending();
     } catch (err) {
       toast('Failed to approve: ' + err.message, 'error');
-    } finally {
-      setActionLoading(false);
     }
   }
 
   async function handleReject(passId, reason) {
-    setActionLoading(true);
     try {
-      await api.rejectPass(passId, reason);
+      await rejectMutation.mutateAsync({ passId, reason });
       toast('Pass rejected', 'info');
-      await loadPending();
     } catch (err) {
       toast('Failed to reject: ' + err.message, 'error');
-    } finally {
-      setActionLoading(false);
     }
   }
 
   function handleSearch(studentId) {
-    loadArchived(studentId || undefined);
+    setSearchStudentId(studentId || '');
   }
 
   function handleManualRefresh() {
-    loadPending();
+    pendingQuery.refetch();
     toast('Refreshed', 'info');
   }
 
+  const pendingCount = pendingQuery.data?.length ?? 0;
+  const archivedCount = archivedQuery.data?.length ?? 0;
+
   return (
-    <div style={styles.dashboard}>
-      <div style={styles.header}>
-        <div>
-          <h2 style={styles.title}>Warden Control Console</h2>
-          <p style={styles.subtitle}>Hostel Outing Management &middot; Auto-refreshing every 10s</p>
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-5">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-bold text-brand">Warden Control Console</h2>
+          <p className="text-xs text-slate-500">Hostel Outing Management · Auto-refreshing every 10s</p>
         </div>
-        <button onClick={handleManualRefresh} style={styles.refreshBtn}>
+        <button type="button" onClick={handleManualRefresh} className="btn-outline text-sm">
           Refresh Now
         </button>
       </div>
 
-      <div style={styles.tabs}>
-        <button
+      <div className="flex w-full sm:inline-flex sm:w-auto rounded-xl border border-slate-200 bg-white p-1 mb-5 overflow-x-auto scrollbar-none">
+        <TabButton
+          active={tab === 'pending'}
           onClick={() => setTab('pending')}
-          style={{
-            ...styles.tab,
-            ...(tab === 'pending' ? styles.activeTab : {}),
-          }}
-        >
-          Pending Queue
-          {pendingApi.data && pendingApi.data.length > 0 && (
-            <span style={styles.badge}>{pendingApi.data.length}</span>
-          )}
-        </button>
-        <button
-          onClick={() => { setTab('archived'); if (!archivedApi.data) loadArchived(); }}
-          style={{
-            ...styles.tab,
-            ...(tab === 'archived' ? styles.activeTab : {}),
-          }}
-        >
-          Archived Records
-          {archivedApi.data && archivedApi.data.length > 0 && (
-            <span style={{ ...styles.badge, background: '#6c757d', color: '#fff' }}>
-              {archivedApi.data.length}
-            </span>
-          )}
-        </button>
+          label="Pending Queue"
+          count={pendingCount}
+          countClass="bg-amber-400 text-brand"
+        />
+        <TabButton
+          active={tab === 'archived'}
+          onClick={() => setTab('archived')}
+          label="Archived Records"
+          count={archivedCount}
+          countClass="bg-slate-500 text-white"
+        />
       </div>
 
-      <div style={styles.content}>
-        {tab === 'pending' && (
-          <PendingQueue
-            passes={pendingApi.data}
-            loading={pendingApi.loading}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            actionLoading={actionLoading}
-          />
-        )}
-        {tab === 'archived' && (
-          <ArchivedRecords
-            passes={archivedApi.data}
-            loading={archivedApi.loading}
-            onSearch={handleSearch}
-          />
-        )}
-      </div>
+      {tab === 'pending' && (
+        <PendingQueue
+          passes={pendingQuery.data}
+          loading={pendingQuery.isLoading}
+          onApprove={handleApprove}
+          onReject={handleReject}
+          actionLoading={actionLoading}
+        />
+      )}
+      {tab === 'archived' && (
+        <ArchivedRecords
+          passes={archivedQuery.data}
+          loading={archivedQuery.isLoading}
+          onSearch={handleSearch}
+        />
+      )}
     </div>
   );
 }
 
-const styles = {
-  dashboard: {
-    minHeight: 'calc(100vh - 50px)',
-    background: '#f0f2f5',
-    padding: '20px 24px',
-    maxWidth: '1400px',
-    margin: '0 auto',
-  },
-  header: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    marginBottom: '20px', flexWrap: 'wrap', gap: '12px',
-  },
-  title: {
-    fontSize: '24px', fontWeight: 700, color: '#1a1a2e',
-  },
-  subtitle: {
-    fontSize: '12px', color: '#6c757d', marginTop: '2px',
-  },
-  refreshBtn: {
-    padding: '8px 18px', fontSize: '13px', fontWeight: 600,
-    cursor: 'pointer', border: '1.5px solid #1a1a2e',
-    background: '#fff', borderRadius: '8px', color: '#1a1a2e',
-    transition: 'background 0.15s, color 0.15s',
-  },
-  tabs: {
-    display: 'flex', gap: '4px', marginBottom: '20px',
-    background: '#fff', borderRadius: '10px', padding: '4px',
-    border: '1px solid #e9ecef', display: 'inline-flex',
-  },
-  tab: {
-    padding: '8px 20px', fontSize: '14px', fontWeight: 600,
-    cursor: 'pointer', border: 'none', background: 'transparent',
-    borderRadius: '8px', color: '#6c757d',
-    display: 'flex', alignItems: 'center', gap: '8px',
-    transition: 'background 0.15s, color 0.15s',
-  },
-  activeTab: {
-    background: '#1a1a2e', color: '#fff',
-  },
-  badge: {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    width: '22px', height: '22px', fontSize: '11px',
-    borderRadius: '50%', background: '#ffc107',
-    color: '#1a1a2e', fontWeight: 700,
-  },
-  content: {},
-};
+function TabButton({ active, onClick, label, count, countClass }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={clsx(
+        'flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-lg px-3 sm:px-5 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap',
+        active ? 'bg-brand text-white' : 'text-slate-500 hover:text-slate-800'
+      )}
+    >
+      {label}
+      {count > 0 && (
+        <span
+          className={clsx(
+            'inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold',
+            active ? 'bg-white/20 text-white' : countClass
+          )}
+        >
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
 
 export default WardenDashboard;

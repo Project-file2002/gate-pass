@@ -1,9 +1,8 @@
-import React from 'react';
 import StatusBadge from '../common/StatusBadge';
 import SkeletonCard from '../common/SkeletonCard';
 
-function formatDate(dateStr) {
-  if (!dateStr) return '-';
+function fmt(dateStr) {
+  if (!dateStr) return '—';
   return new Date(dateStr).toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -16,9 +15,9 @@ function formatDate(dateStr) {
 function PassHistory({ passes, loading }) {
   if (loading) {
     return (
-      <div style={styles.container}>
-        <h3 style={styles.heading}>Pass History</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div>
+        <h3 className="text-lg font-bold text-brand mb-4">Pass History</h3>
+        <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <SkeletonCard key={i} lines={4} />
           ))}
@@ -29,68 +28,61 @@ function PassHistory({ passes, loading }) {
 
   if (!passes || passes.length === 0) {
     return (
-      <div style={styles.container}>
-        <h3 style={styles.heading}>Pass History</h3>
-        <div style={styles.emptyState}>
-          <span style={styles.emptyIcon}>&#128203;</span>
-          <p style={styles.emptyText}>No pass history yet</p>
-          <p style={styles.emptySubtext}>Submit your first outing request above</p>
+      <div>
+        <h3 className="text-lg font-bold text-brand mb-4">Pass History</h3>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+          <div className="text-4xl mb-3">📋</div>
+          <p className="text-sm font-semibold text-slate-600">No pass history yet</p>
+          <p className="text-xs text-slate-400 mt-1">Submit your first outing request above</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={styles.container}>
-      <h3 style={styles.heading}>
+    <div>
+      <h3 className="text-lg font-bold text-brand mb-4">
         Pass History
-        <span style={styles.count}>({passes.length})</span>
+        <span className="ml-2 text-sm font-normal text-slate-500">({passes.length})</span>
       </h3>
 
-      <div style={styles.list}>
+      <div className="space-y-3">
         {passes.map((pass, idx) => (
           <div
             key={pass.passId}
-            style={{
-              ...styles.card,
-              animation: `fadeIn 0.3s ease ${idx * 0.05}s both`,
-            }}
+            className="card-hover overflow-hidden"
+            style={{ animation: `fade-in 0.3s ease ${idx * 0.05}s both` }}
           >
-            <div style={styles.cardHeader}>
+            <div className="flex items-center justify-between bg-slate-50 px-4 py-2.5 border-b border-slate-200">
               <StatusBadge status={pass.status} />
-              <span style={styles.passId}>#{pass.passId}</span>
+              <span className="text-xs font-mono text-slate-500">#{pass.passId}</span>
             </div>
 
-            <div style={styles.cardBody}>
-              <div style={styles.row}>
-                <span style={styles.label}>To:</span>
-                <span style={styles.value}>{pass.destination}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Purpose:</span>
-                <span style={styles.value}>{pass.purposeCategory}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Depart:</span>
-                <span style={styles.value}>{formatDate(pass.outboundAt)}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Return:</span>
-                <span style={styles.value}>{formatDate(pass.inboundAt)}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Submitted:</span>
-                <span style={styles.value}>{formatDate(pass.createdAt)}</span>
-              </div>
+            <div className="px-4 py-3 space-y-1 text-sm">
+              <Row label="To" value={pass.destination} />
+              <Row label="Purpose" value={pass.purposeCategory} />
+              <Row label="Depart" value={fmt(pass.outboundAt)} />
+              <Row label="Return" value={fmt(pass.inboundAt)} />
+              <Row label="Submitted" value={fmt(pass.createdAt)} />
 
               {pass.rejectionReason && (
-                <div style={styles.rejectionBox}>
+                <div className="mt-2 rounded-md bg-rose-100 px-2.5 py-1.5 text-xs text-rose-800">
                   Rejected: {pass.rejectionReason}
                 </div>
               )}
               {pass.approvedAt && (
-                <div style={styles.approvalBox}>
-                  Approved: {formatDate(pass.approvedAt)}
+                <div className="mt-2 rounded-md bg-emerald-100 px-2.5 py-1.5 text-xs text-emerald-800">
+                  Approved: {fmt(pass.approvedAt)}
+                </div>
+              )}
+              {pass.checkedOutAt && (
+                <div className="mt-2 rounded-md bg-sky-100 px-2.5 py-1.5 text-xs text-sky-800">
+                  Checked out: {fmt(pass.checkedOutAt)}
+                </div>
+              )}
+              {pass.checkedInAt && (
+                <div className="mt-2 rounded-md bg-slate-200 px-2.5 py-1.5 text-xs text-slate-700">
+                  Checked in: {fmt(pass.checkedInAt)}
                 </div>
               )}
             </div>
@@ -101,101 +93,13 @@ function PassHistory({ passes, loading }) {
   );
 }
 
-const styles = {
-  container: {
-    marginTop: '20px',
-  },
-  heading: {
-    fontSize: '18px',
-    fontWeight: 600,
-    color: '#1a1a2e',
-    marginBottom: '14px',
-  },
-  count: {
-    fontSize: '13px',
-    fontWeight: 400,
-    color: '#6c757d',
-    marginLeft: '8px',
-  },
-  list: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-  },
-  card: {
-    background: '#fff',
-    border: '1px solid #e9ecef',
-    borderRadius: '8px',
-    overflow: 'hidden',
-    transition: 'box-shadow 0.2s, transform 0.2s',
-  },
-  cardHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '10px 14px',
-    background: '#f8f9fa',
-    borderBottom: '1px solid #e9ecef',
-  },
-  passId: {
-    fontSize: '12px',
-    color: '#6c757d',
-    fontFamily: 'monospace',
-  },
-  cardBody: {
-    padding: '12px 14px',
-  },
-  row: {
-    display: 'flex',
-    marginBottom: '4px',
-    fontSize: '13px',
-  },
-  label: {
-    color: '#6c757d',
-    minWidth: '70px',
-    fontWeight: 500,
-  },
-  value: {
-    color: '#212529',
-  },
-  rejectionBox: {
-    marginTop: '8px',
-    padding: '8px 10px',
-    background: '#f8d7da',
-    color: '#721c24',
-    borderRadius: '4px',
-    fontSize: '12px',
-  },
-  approvalBox: {
-    marginTop: '8px',
-    padding: '8px 10px',
-    background: '#d4edda',
-    color: '#155724',
-    borderRadius: '4px',
-    fontSize: '12px',
-  },
-  emptyState: {
-    padding: '40px 20px',
-    textAlign: 'center',
-    background: '#fff',
-    borderRadius: '10px',
-    border: '1px dashed #ced4da',
-  },
-  emptyIcon: {
-    fontSize: '36px',
-    display: 'block',
-    marginBottom: '12px',
-  },
-  emptyText: {
-    fontSize: '15px',
-    fontWeight: 600,
-    color: '#495057',
-    marginBottom: '4px',
-  },
-  emptySubtext: {
-    fontSize: '13px',
-    color: '#adb5bd',
-  },
-};
+function Row({ label, value }) {
+  return (
+    <div className="flex">
+      <span className="text-slate-500 font-medium min-w-[80px]">{label}:</span>
+      <span className="text-slate-800">{value}</span>
+    </div>
+  );
+}
 
 export default PassHistory;

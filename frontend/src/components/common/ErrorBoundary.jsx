@@ -10,46 +10,29 @@ class ErrorBoundary extends React.Component {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error, errorInfo) {
-    console.error('ErrorBoundary caught:', error, errorInfo);
+  componentDidCatch(error, info) {
+    console.error('ErrorBoundary caught:', error, info);
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{
-          padding: '40px 20px',
-          textAlign: 'center',
-          fontFamily: 'monospace',
-          color: '#721c24',
-          background: '#f8d7da',
-          borderRadius: '8px',
-          margin: '20px',
-        }}>
-          <h2 style={{ marginBottom: '12px' }}>Something went wrong</h2>
-          <p style={{ fontSize: '13px', opacity: 0.9 }}>
-            {this.state.error?.message || 'An unexpected error occurred.'}
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            style={{
-              marginTop: '16px',
-              padding: '8px 20px',
-              fontSize: '14px',
-              cursor: 'pointer',
-              border: '1px solid #721c24',
-              background: 'transparent',
-              borderRadius: '4px',
-              color: '#721c24',
-            }}
-          >
-            Reload Page
-          </button>
-        </div>
-      );
-    }
+    if (!this.state.hasError) return this.props.children;
 
-    return this.props.children;
+    return (
+      <div className="m-5 rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center text-rose-900">
+        <div className="text-3xl mb-2">⚠️</div>
+        <h2 className="text-xl font-bold mb-2">Something went wrong</h2>
+        <p className="text-sm opacity-90 font-mono mb-4">
+          {this.state.error?.message || 'An unexpected error occurred.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="btn border border-rose-700 text-rose-700 bg-transparent hover:bg-rose-700 hover:text-white"
+        >
+          Reload Page
+        </button>
+      </div>
+    );
   }
 }
 

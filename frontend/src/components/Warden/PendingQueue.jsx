@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import StatusBadge from '../common/StatusBadge';
 import SkeletonCard from '../common/SkeletonCard';
 import ConfirmDialog from '../common/ConfirmDialog';
 import RejectModal from './RejectModal';
 
-function formatDate(dateStr) {
-  if (!dateStr) return '-';
+function fmt(dateStr) {
+  if (!dateStr) return '—';
   return new Date(dateStr).toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -17,12 +17,13 @@ function formatDate(dateStr) {
 function PendingQueue({ passes, loading, onApprove, onReject, actionLoading }) {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [confirmApprove, setConfirmApprove] = useState(null);
+  const [searchId, setSearchId] = useState('');
 
   if (loading) {
     return (
       <div>
-        <h3 style={styles.heading}>Pending Requests</h3>
-        <div style={styles.grid}>
+        <h3 className="text-lg font-bold text-brand mb-4">Pending Requests</h3>
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <SkeletonCard key={i} lines={5} />
           ))}
@@ -34,95 +35,103 @@ function PendingQueue({ passes, loading, onApprove, onReject, actionLoading }) {
   if (!passes || passes.length === 0) {
     return (
       <div>
-        <h3 style={styles.heading}>Pending Requests</h3>
-        <div style={styles.emptyState}>
-          <span style={styles.emptyIcon}>&#10003;</span>
-          <p style={styles.emptyText}>All caught up!</p>
-          <p style={styles.emptySubtext}>No pending outing requests at the moment.</p>
+        <h3 className="text-lg font-bold text-brand mb-4">Pending Requests</h3>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+          <div className="text-4xl mb-3">✓</div>
+          <p className="text-base font-semibold text-slate-600">All caught up!</p>
+          <p className="text-sm text-slate-400 mt-1">No pending outing requests at the moment.</p>
         </div>
       </div>
     );
   }
 
-  function handleConfirmReject(passId, reason) {
-    onReject(passId, reason);
-    setRejectTarget(null);
-  }
-
-  function handleConfirmApprove() {
-    if (confirmApprove) {
-      onApprove(confirmApprove);
-      setConfirmApprove(null);
-    }
-  }
+  const query = searchId.trim().toLowerCase();
+  const filtered = query
+    ? passes.filter((p) => p.studentId.toLowerCase().includes(query))
+    : passes;
 
   return (
     <div>
-      <h3 style={styles.heading}>
-        Pending Requests
-        <span style={styles.count}>({passes.length})</span>
-      </h3>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <h3 className="text-lg font-bold text-brand">
+          Pending Requests
+          <span className="ml-2 text-sm font-normal text-slate-500">({filtered.length})</span>
+        </h3>
 
-      <div style={styles.grid}>
-        {passes.map((pass, idx) => (
+        <form
+          onSubmit={(e) => e.preventDefault()}
+          className="flex gap-2 items-center w-full sm:w-auto"
+        >
+          <input
+            placeholder="Search by Roll Number"
+            value={searchId}
+            onChange={(e) => setSearchId(e.target.value)}
+            className="input flex-1 sm:w-48 sm:flex-initial text-sm"
+          />
+          {searchId && (
+            <button
+              type="button"
+              onClick={() => setSearchId('')}
+              className="btn border border-slate-300 bg-white text-slate-600 text-sm py-2"
+            >
+              Clear
+            </button>
+          )}
+        </form>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+          <div className="text-4xl mb-3">🔎</div>
+          <p className="text-base font-semibold text-slate-600">
+            No pending records found for &quot;{searchId.trim()}&quot;
+          </p>
+          <p className="text-sm text-slate-400 mt-1">Try a different roll number.</p>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map((pass, idx) => (
           <div
             key={pass.passId}
-            style={{
-              ...styles.card,
-              animation: `fadeIn 0.3s ease ${idx * 0.05}s both`,
-            }}
+            className="card-hover overflow-hidden flex flex-col"
+            style={{ animation: `fade-in 0.3s ease ${idx * 0.05}s both` }}
           >
-            <div style={styles.cardHeader}>
-              <span style={styles.passId}>#{pass.passId}</span>
+            <div className="flex items-center justify-between bg-slate-50 px-4 py-2.5 border-b border-slate-200">
+              <span className="text-xs font-mono font-semibold text-slate-500">#{pass.passId}</span>
               <StatusBadge status={pass.status} size="sm" />
             </div>
 
-            <div style={styles.cardBody}>
-              <div style={styles.row}>
-                <span style={styles.label}>Student:</span>
-                <span style={styles.value}>{pass.studentId}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Room:</span>
-                <span style={styles.value}>{pass.roomNumber}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Destination:</span>
-                <span style={styles.value}>{pass.destination}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Purpose:</span>
-                <span style={styles.value}>{pass.purposeCategory}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Depart:</span>
-                <span style={styles.value}>{formatDate(pass.outboundAt)}</span>
-              </div>
-              <div style={styles.row}>
-                <span style={styles.label}>Return:</span>
-                <span style={styles.value}>{formatDate(pass.inboundAt)}</span>
-              </div>
+            <div className="px-4 py-3 flex-1 space-y-1 text-sm">
+              <InfoRow label="Student" value={pass.studentId} />
+              <InfoRow label="Room" value={pass.roomNumber} />
+              <InfoRow label="Destination" value={pass.destination} />
+              <InfoRow label="Purpose" value={pass.purposeCategory} />
+              <InfoRow label="Depart" value={fmt(pass.outboundAt)} />
+              <InfoRow label="Return" value={fmt(pass.inboundAt)} />
             </div>
 
-            <div style={styles.actions}>
+            <div className="flex border-t border-slate-200">
               <button
+                type="button"
                 onClick={() => setConfirmApprove(pass.passId)}
                 disabled={actionLoading}
-                style={{ ...styles.approveBtn, opacity: actionLoading ? 0.6 : 1 }}
+                className="flex-1 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
               >
-                {actionLoading && confirmApprove === pass.passId ? '...' : 'Approve'}
+                Approve
               </button>
               <button
+                type="button"
                 onClick={() => setRejectTarget(pass)}
                 disabled={actionLoading}
-                style={{ ...styles.rejectBtn, opacity: actionLoading ? 0.6 : 1 }}
+                className="flex-1 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 border-l border-white/20 disabled:opacity-60"
               >
-                {actionLoading && rejectTarget?.passId === pass.passId ? '...' : 'Reject'}
+                Reject
               </button>
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {confirmApprove && (
         <ConfirmDialog
@@ -130,15 +139,22 @@ function PendingQueue({ passes, loading, onApprove, onReject, actionLoading }) {
           message="Are you sure you want to approve this outing request? This action cannot be undone."
           confirmLabel="Approve"
           confirmStyle="primary"
-          onConfirm={handleConfirmApprove}
+          onConfirm={() => {
+            onApprove(confirmApprove);
+            setConfirmApprove(null);
+          }}
           onCancel={() => setConfirmApprove(null)}
+          busy={actionLoading}
         />
       )}
 
       {rejectTarget && (
         <RejectModal
           pass={rejectTarget}
-          onConfirm={handleConfirmReject}
+          onConfirm={(passId, reason) => {
+            onReject(passId, reason);
+            setRejectTarget(null);
+          }}
           onCancel={() => setRejectTarget(null)}
         />
       )}
@@ -146,69 +162,13 @@ function PendingQueue({ passes, loading, onApprove, onReject, actionLoading }) {
   );
 }
 
-const styles = {
-  heading: {
-    fontSize: '18px', fontWeight: 600, color: '#1a1a2e', marginBottom: '16px',
-  },
-  count: {
-    fontSize: '13px', fontWeight: 400, color: '#6c757d', marginLeft: '8px',
-  },
-  grid: {
-    display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '14px',
-  },
-  card: {
-    background: '#fff', borderRadius: '10px',
-    boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
-    border: '1px solid #e9ecef', overflow: 'hidden',
-    transition: 'box-shadow 0.2s, transform 0.2s',
-  },
-  cardHeader: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    padding: '10px 14px', background: '#f8f9fa', borderBottom: '1px solid #e9ecef',
-  },
-  passId: {
-    fontSize: '12px', color: '#6c757d', fontFamily: 'monospace', fontWeight: 600,
-  },
-  cardBody: {
-    padding: '12px 14px',
-  },
-  row: {
-    display: 'flex', marginBottom: '3px', fontSize: '13px',
-  },
-  label: {
-    color: '#6c757d', minWidth: '75px', fontWeight: 500,
-  },
-  value: {
-    color: '#212529',
-  },
-  actions: {
-    display: 'flex', borderTop: '1px solid #e9ecef',
-  },
-  approveBtn: {
-    flex: 1, padding: '10px', fontSize: '14px', fontWeight: 600,
-    cursor: 'pointer', border: 'none', background: '#28a745', color: '#fff',
-    transition: 'opacity 0.15s',
-  },
-  rejectBtn: {
-    flex: 1, padding: '10px', fontSize: '14px', fontWeight: 600,
-    cursor: 'pointer', border: 'none', background: '#dc3545', color: '#fff',
-    borderLeft: '1px solid rgba(255,255,255,0.2)',
-    transition: 'opacity 0.15s',
-  },
-  emptyState: {
-    padding: '50px 20px', textAlign: 'center',
-    background: '#fff', borderRadius: '12px',
-    border: '1px dashed #ced4da',
-  },
-  emptyIcon: {
-    fontSize: '40px', display: 'block', marginBottom: '12px',
-  },
-  emptyText: {
-    fontSize: '16px', fontWeight: 600, color: '#495057', marginBottom: '4px',
-  },
-  emptySubtext: {
-    fontSize: '13px', color: '#adb5bd',
-  },
-};
+function InfoRow({ label, value }) {
+  return (
+    <div className="flex">
+      <span className="text-slate-500 font-medium min-w-[80px]">{label}:</span>
+      <span className="text-slate-800">{value}</span>
+    </div>
+  );
+}
 
 export default PendingQueue;

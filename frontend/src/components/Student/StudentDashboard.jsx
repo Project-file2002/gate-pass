@@ -1,295 +1,147 @@
-import React, { useState, useEffect } from 'react';
-import { api } from '../../services/api';
-import { useApi } from '../../hooks/useApi';
+import { useState } from 'react';
+import clsx from 'clsx';
 import { useToast } from '../common/Toast';
+import { useAuth } from '../../contexts/AuthContext';
+import { useActivePass, useStudentPasses } from '../../queries/passes';
+import StatusBadge from '../common/StatusBadge';
 import OutingRequestForm from './OutingRequestForm';
 import PassHistory from './PassHistory';
-import StatusBadge from '../common/StatusBadge';
 
 function StudentDashboard() {
-  const [studentId, setStudentId] = useState('');
-  const [loggedIn, setLoggedIn] = useState(false);
+  const { studentId, loginStudent, logoutStudent } = useAuth();
+  const [draftId, setDraftId] = useState('');
   const toast = useToast();
 
-  const passesApi = useApi(api.getStudentPasses);
-  const activeApi = useApi(api.getActivePass);
+  const activeQuery = useActivePass(studentId);
+  const passesQuery = useStudentPasses(studentId);
 
-  useEffect(() => {
-    if (loggedIn && studentId) {
-      passesApi.execute(studentId);
-      activeApi.execute(studentId);
-    }
-  }, [loggedIn, studentId]);
-
-  function handleLogin(e) {
-    e.preventDefault();
-    if (studentId.trim()) {
-      setLoggedIn(true);
-      toast(`Welcome, ${studentId}!`, 'info');
-    }
-  }
-
-  async function handleNewPass() {
-    await Promise.all([
-      passesApi.execute(studentId),
-      activeApi.execute(studentId),
-    ]);
-  }
-
-  if (!loggedIn) {
+  if (!studentId) {
     return (
-      <div style={styles.loginContainer}>
-        <div style={styles.loginCard}>
-          <div style={styles.loginIcon}>&#128203;</div>
-          <h1 style={styles.title}>GatePass</h1>
-          <p style={styles.subtitle}>Digital Hostel Outing System</p>
-          <form onSubmit={handleLogin} style={styles.loginForm}>
-            <input
-              placeholder="Enter your Student ID"
-              value={studentId}
-              onChange={e => setStudentId(e.target.value)}
-              style={styles.loginInput}
-              required
-              autoFocus
-            />
-            <button type="submit" style={styles.loginBtn}>
-              Continue
-            </button>
-          </form>
-        </div>
+      <div className="min-h-[calc(100vh-56px)] flex items-center justify-center bg-brand-gradient px-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const id = draftId.trim();
+            if (!id) return;
+            loginStudent(id);
+            toast(`Welcome, ${id}!`, 'info');
+          }}
+          className="card-padded w-full max-w-sm text-center animate-fade-in"
+        >
+          <div className="text-5xl mb-3">📋</div>
+          <h1 className="text-3xl font-bold text-brand">GatePass</h1>
+          <p className="text-sm text-slate-500 mt-1 mb-6">Digital Hostel Outing System</p>
+          <input
+            value={draftId}
+            onChange={(e) => setDraftId(e.target.value)}
+            placeholder="Enter your Student ID"
+            autoFocus
+            required
+            className="input text-center font-mono tracking-widest"
+          />
+          <button type="submit" className="btn-primary w-full mt-3 py-3">
+            Continue
+          </button>
+        </form>
       </div>
     );
   }
 
-  const activePass = activeApi.data?.active ? activeApi.data.pass : null;
+  const activePass = activeQuery.data?.active ? activeQuery.data.pass : null;
 
   return (
-    <div style={styles.dashboard}>
-      <div style={styles.header}>
-        <div>
-          <h2 style={styles.headerTitle}>Student Dashboard</h2>
-          <p style={styles.headerId}>{studentId} &middot; {activeApi.data?.pass?.roomNumber || '--'}</p>
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 sm:mb-6">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-bold text-brand">Student Dashboard</h2>
+          <p className="text-xs text-slate-500 font-mono truncate">
+            {studentId} · {activeQuery.data?.pass?.roomNumber || '—'}
+          </p>
         </div>
-        <div style={{
-          ...styles.statusBox,
-          borderLeft: `4px solid ${activePass ? '#dc3545' : '#28a745'}`,
-        }}>
-          <div style={styles.statusDot(activePass ? '#dc3545' : '#28a745')} />
-          {activePass ? (
+        <div
+          className={clsx(
+            'card flex items-center gap-3 px-3 sm:px-4 py-2 w-full sm:w-auto sm:min-w-[180px] border-l-4',
+            !activePass && '!border-l-emerald-500',
+            activePass && !activePass.checkedOutAt && '!border-l-amber-500',
+            activePass && activePass.checkedOutAt && '!border-l-rose-500'
+          )}
+        >
+          <span
+            className={clsx(
+              'h-2.5 w-2.5 rounded-full',
+              !activePass && 'bg-emerald-500',
+              activePass && !activePass.checkedOutAt && 'bg-amber-500',
+              activePass && activePass.checkedOutAt && 'bg-rose-500 animate-soft-pulse'
+            )}
+          />
+          {!activePass && (
+            <div className="text-sm font-semibold text-emerald-600">Inside Campus</div>
+          )}
+          {activePass && !activePass.checkedOutAt && (
             <div>
-              <span style={{ ...styles.statusLabel, color: '#dc3545' }}>On Active Outing</span>
-              <span style={{ fontSize: '11px', color: '#6c757d', display: 'block' }}>
-                Pass #{activePass.passId}
-              </span>
+              <div className="text-sm font-semibold text-amber-600">Awaiting Check-Out</div>
+              <div className="text-[11px] text-slate-500">Pass #{activePass.passId}</div>
             </div>
-          ) : (
-            <span style={{ ...styles.statusLabel, color: '#28a745' }}>
-              Inside Campus
-            </span>
+          )}
+          {activePass && activePass.checkedOutAt && (
+            <div>
+              <div className="text-sm font-semibold text-rose-600">On Active Outing</div>
+              <div className="text-[11px] text-slate-500">Pass #{activePass.passId}</div>
+            </div>
           )}
         </div>
       </div>
 
-      <div style={styles.content}>
-        <div style={styles.leftPane}>
+      <div className="grid lg:grid-cols-2 gap-5 sm:gap-6">
+        <div>
           {activePass ? (
-            <div style={styles.activePassBanner}>
-              <div style={styles.activePassHeader}>
+            <div className="rounded-2xl overflow-hidden border-2 border-emerald-200 bg-emerald-50 animate-fade-in">
+              <div className="flex items-center justify-between bg-emerald-200/60 px-4 py-3">
                 <StatusBadge status={activePass.status} />
-                <span style={styles.activePassId}>Pass #{activePass.passId}</span>
+                <span className="text-xs font-mono font-semibold text-emerald-900">
+                  Pass #{activePass.passId}
+                </span>
               </div>
-              <div style={styles.activePassBody}>
+              <div className="px-4 py-3 text-sm text-emerald-900 space-y-1.5">
                 <div><strong>Destination:</strong> {activePass.destination}</div>
                 <div><strong>Purpose:</strong> {activePass.purposeCategory}</div>
                 <div><strong>Depart:</strong> {new Date(activePass.outboundAt).toLocaleString('en-IN')}</div>
                 <div><strong>Return by:</strong> {new Date(activePass.inboundAt).toLocaleString('en-IN')}</div>
+                {activePass.checkedOutAt && (
+                  <div className="pt-1.5 mt-1.5 border-t border-emerald-200">
+                    <strong>Checked out at:</strong>{' '}
+                    {new Date(activePass.checkedOutAt).toLocaleString('en-IN')}
+                  </div>
+                )}
               </div>
-              <div style={styles.activePassNote}>
-                You cannot submit a new request while you have an active pass.
+              <div className="px-4 py-2 bg-amber-100 text-xs text-amber-900 border-t border-emerald-200">
+                {activePass.checkedOutAt
+                  ? 'You are currently checked out. Submit a new request only after you check back in at the gate.'
+                  : 'You cannot submit a new request while you have an active pass.'}
               </div>
             </div>
           ) : (
-            <OutingRequestForm
-              studentId={studentId}
-              onSuccess={handleNewPass}
-            />
+            <OutingRequestForm studentId={studentId} />
           )}
         </div>
-        <div style={styles.rightPane}>
-          <PassHistory
-            passes={passesApi.data}
-            loading={passesApi.loading}
-          />
+
+        <div>
+          <PassHistory passes={passesQuery.data} loading={passesQuery.isLoading} />
         </div>
       </div>
 
       <button
-        onClick={() => { setLoggedIn(false); setStudentId(''); }}
-        style={styles.logoutBtn}
+        type="button"
+        onClick={() => {
+          logoutStudent();
+          toast('Logged out', 'info');
+        }}
+        className="mt-6 btn border border-slate-400 text-slate-600 bg-transparent hover:bg-slate-200"
       >
-        &larr; Logout
+        ← Logout
       </button>
     </div>
   );
 }
-
-const styles = {
-  loginContainer: {
-    minHeight: 'calc(100vh - 50px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
-  },
-  loginCard: {
-    background: '#fff',
-    padding: '40px 36px',
-    borderRadius: '14px',
-    boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
-    textAlign: 'center',
-    width: '100%',
-    maxWidth: '380px',
-    animation: 'fadeIn 0.4s ease',
-  },
-  loginIcon: {
-    fontSize: '48px',
-    marginBottom: '12px',
-  },
-  title: {
-    fontSize: '32px',
-    fontWeight: 700,
-    color: '#1a1a2e',
-    marginBottom: '4px',
-  },
-  subtitle: {
-    fontSize: '14px',
-    color: '#6c757d',
-    marginBottom: '28px',
-  },
-  loginForm: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-  },
-  loginInput: {
-    padding: '12px 14px',
-    fontSize: '15px',
-    border: '1.5px solid #ced4da',
-    borderRadius: '8px',
-    textAlign: 'center',
-    outline: 'none',
-    fontFamily: 'monospace',
-    letterSpacing: '1px',
-    transition: 'border-color 0.15s',
-  },
-  loginBtn: {
-    padding: '12px',
-    fontSize: '16px',
-    fontWeight: 600,
-    color: '#fff',
-    background: '#1a1a2e',
-    border: 'none',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    transition: 'opacity 0.15s',
-  },
-  dashboard: {
-    minHeight: 'calc(100vh - 50px)',
-    background: '#f0f2f5',
-    padding: '20px 24px',
-    maxWidth: '1200px',
-    margin: '0 auto',
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '24px',
-    flexWrap: 'wrap',
-    gap: '12px',
-  },
-  headerTitle: {
-    fontSize: '22px',
-    fontWeight: 700,
-    color: '#1a1a2e',
-  },
-  headerId: {
-    fontSize: '13px',
-    color: '#6c757d',
-    fontFamily: 'monospace',
-  },
-  statusBox: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    padding: '8px 16px',
-    background: '#fff',
-    borderRadius: '8px',
-    boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-    minWidth: '160px',
-  },
-  statusDot: (color) => ({
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
-    background: color,
-    flexShrink: 0,
-  }),
-  statusLabel: {
-    fontSize: '13px',
-    fontWeight: 600,
-  },
-  content: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '24px',
-  },
-  leftPane: {},
-  rightPane: {},
-  activePassBanner: {
-    background: '#d4edda',
-    border: '2px solid #c3e6cb',
-    borderRadius: '12px',
-    overflow: 'hidden',
-    animation: 'fadeIn 0.3s ease',
-  },
-  activePassHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '12px 16px',
-    background: '#c3e6cb',
-  },
-  activePassId: {
-    fontSize: '13px',
-    fontWeight: 600,
-    color: '#155724',
-    fontFamily: 'monospace',
-  },
-  activePassBody: {
-    padding: '14px 16px',
-    fontSize: '14px',
-    lineHeight: 1.8,
-    color: '#155724',
-  },
-  activePassNote: {
-    padding: '8px 16px',
-    fontSize: '12px',
-    background: '#fef3cd',
-    color: '#856404',
-    borderTop: '1px solid #c3e6cb',
-  },
-  logoutBtn: {
-    marginTop: '24px',
-    padding: '8px 20px',
-    fontSize: '13px',
-    cursor: 'pointer',
-    border: '1px solid #6c757d',
-    background: 'transparent',
-    borderRadius: '6px',
-    color: '#6c757d',
-    transition: 'background 0.15s, color 0.15s',
-  },
-};
 
 export default StudentDashboard;

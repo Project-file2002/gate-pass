@@ -9,6 +9,7 @@ public class AppDbContext : DbContext
 
     public DbSet<GatePass> GatePasses => Set<GatePass>();
     public DbSet<ErrorLog> ErrorLogs => Set<ErrorLog>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

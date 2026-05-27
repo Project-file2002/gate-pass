@@ -10,11 +10,13 @@ public class GatePassController : ControllerBase
 {
     private readonly GatePassService _service;
     private readonly ErrorLogger _errorLogger;
+    private readonly NotificationService _notificationService;
 
-    public GatePassController(GatePassService service, ErrorLogger errorLogger)
+    public GatePassController(GatePassService service, ErrorLogger errorLogger, NotificationService notificationService)
     {
         _service = service;
         _errorLogger = errorLogger;
+        _notificationService = notificationService;
     }
 
     [HttpGet]
@@ -78,6 +80,10 @@ public class GatePassController : ControllerBase
             });
         }
 
+        await _notificationService.CreateAsync("student", studentId, "Outing Verified", $"Your gate pass to {pass.Destination} has been verified by the Security Guard.", "success");
+        await _notificationService.CreateAsync("parent", studentId, "Outing Started", $"Your child {studentId} has successfully verified their gate pass and checked out of the hostel for {pass.Destination}.", "info");
+        await _notificationService.CreateAsync("warden", studentId, "Student Checked Out", $"Student {studentId} has checked out of the gate for {pass.Destination}.", "info");
+
         return Ok(new
         {
             verified = true,
@@ -102,6 +108,7 @@ public class GatePassController : ControllerBase
         try
         {
             var pass = await _service.CreateAsync(dto);
+            await _notificationService.CreateAsync("warden", pass.StudentId, "New Outing Request", $"Student {pass.StudentId} (Room {pass.RoomNumber}) requested an outing to {pass.Destination}.", "info");
             return CreatedAtAction(nameof(GetById), new { id = pass.PassId }, pass);
         }
         catch (InvalidOperationException ex)
@@ -116,6 +123,8 @@ public class GatePassController : ControllerBase
         try
         {
             var pass = await _service.ApproveAsync(id);
+            await _notificationService.CreateAsync("student", pass.StudentId, "Outing Approved", $"Your outing request to {pass.Destination} has been approved by the Warden.", "success");
+            await _notificationService.CreateAsync("parent", pass.StudentId, "Outing Approved", $"Outing request to {pass.Destination} for your child {pass.StudentId} has been approved.", "success");
             return Ok(pass);
         }
         catch (KeyNotFoundException ex)
@@ -134,6 +143,71 @@ public class GatePassController : ControllerBase
         try
         {
             var pass = await _service.RejectAsync(id, dto.RejectionReason);
+            await _notificationService.CreateAsync("student", pass.StudentId, "Outing Rejected", $"Your outing request to {pass.Destination} was rejected by the Warden. Reason: {dto.RejectionReason}", "error");
+            return Ok(pass);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPost("{id:int}/checkout")]
+    public async Task<ActionResult<GatePassResponseDto>> CheckOut(int id)
+    {
+        try
+        {
+            var pass = await _service.CheckOutAsync(id);
+
+            await _notificationService.CreateAsync(
+                "student", pass.StudentId, "Checked Out at Gate",
+                $"You have been checked out by the Security Guard for your outing to {pass.Destination}.",
+                "success");
+            await _notificationService.CreateAsync(
+                "parent", pass.StudentId, "Child Departed",
+                $"Your child {pass.StudentId} has just left the hostel for {pass.Destination}.",
+                "info");
+            await _notificationService.CreateAsync(
+                "warden", pass.StudentId, "Student Checked Out",
+                $"Student {pass.StudentId} (Room {pass.RoomNumber}) checked out for {pass.Destination}.",
+                "info");
+
+            return Ok(pass);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPost("{id:int}/checkin")]
+    public async Task<ActionResult<GatePassResponseDto>> CheckIn(int id)
+    {
+        try
+        {
+            var pass = await _service.CheckInAsync(id);
+
+            await _notificationService.CreateAsync(
+                "student", pass.StudentId, "Welcome Back",
+                $"You have been checked back in at the gate. Outing to {pass.Destination} is now closed.",
+                "success");
+            await _notificationService.CreateAsync(
+                "parent", pass.StudentId, "Child Returned",
+                $"Your child {pass.StudentId} has returned to the hostel safely.",
+                "success");
+            await _notificationService.CreateAsync(
+                "warden", pass.StudentId, "Student Returned",
+                $"Student {pass.StudentId} (Room {pass.RoomNumber}) has been checked back in by the Security Guard.",
+                "success");
+
             return Ok(pass);
         }
         catch (KeyNotFoundException ex)

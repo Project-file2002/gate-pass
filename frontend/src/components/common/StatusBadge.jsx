@@ -1,30 +1,21 @@
-import React from 'react';
+import clsx from 'clsx';
 
 const COLORS = {
-  PENDING: { bg: '#fef3cd', text: '#856404', border: '#ffc107' },
-  APPROVED: { bg: '#d4edda', text: '#155724', border: '#28a745' },
-  REJECTED: { bg: '#f8d7da', text: '#721c24', border: '#dc3545' },
+  PENDING: 'bg-amber-100 text-amber-800 border-amber-500',
+  APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-500',
+  REJECTED: 'bg-rose-100 text-rose-800 border-rose-500',
 };
 
 function StatusBadge({ status, size = 'md' }) {
-  const colors = COLORS[status] || COLORS.PENDING;
-  const padding = size === 'sm' ? '2px 8px' : '4px 14px';
-  const fontSize = size === 'sm' ? '11px' : '13px';
+  const color = COLORS[status] || COLORS.PENDING;
 
   return (
     <span
-      style={{
-        display: 'inline-block',
-        padding,
-        fontSize,
-        fontWeight: 600,
-        borderRadius: '12px',
-        backgroundColor: colors.bg,
-        color: colors.text,
-        border: `1.5px solid ${colors.border}`,
-        textTransform: 'uppercase',
-        letterSpacing: '0.5px',
-      }}
+      className={clsx(
+        'inline-block rounded-full border-[1.5px] font-semibold uppercase tracking-wider',
+        color,
+        size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-xs'
+      )}
     >
       {status}
     </span>

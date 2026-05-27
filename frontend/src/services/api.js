@@ -15,57 +15,75 @@ async function request(method, path, body = null) {
     method,
     headers: { 'Content-Type': 'application/json' },
   };
-
   if (body) options.body = JSON.stringify(body);
 
+  let res;
   try {
-    const res = await fetch(url, options);
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new ApiError(
-        data.error || `Request failed with status ${res.status}`,
-        res.status,
-        data
-      );
-    }
-
-    return data;
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
+    res = await fetch(url, options);
+  } catch {
     throw new ApiError(
-      'Network error - unable to reach the server. Check your connection.',
+      'Network error — unable to reach the server. Check your connection.',
       0,
       null
     );
   }
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    if (!res.ok) {
+      throw new ApiError(`Request failed with status ${res.status}`, res.status, null);
+    }
+  }
+
+  if (!res.ok) {
+    throw new ApiError(
+      (data && data.error) || `Request failed with status ${res.status}`,
+      res.status,
+      data
+    );
+  }
+
+  return data;
 }
 
-const api = {
-  // ── Student endpoints ──
+export const api = {
   getStudentPasses: (studentId) => request('GET', `/gatepass/student/${studentId}`),
   getActivePass: (studentId) => request('GET', `/gatepass/student/${studentId}/active`),
   submitPass: (data) => request('POST', '/gatepass', data),
 
-  // ── Warden endpoints ──
   getPendingPasses: () => request('GET', '/gatepass/pending'),
   getArchivedPasses: (studentId) => {
-    const qs = studentId ? `?studentId=${studentId}` : '';
+    const qs = studentId ? `?studentId=${encodeURIComponent(studentId)}` : '';
     return request('GET', `/gatepass/archived${qs}`);
   },
   approvePass: (passId) => request('PATCH', `/gatepass/${passId}/approve`),
-  rejectPass: (passId, reason) => request('PATCH', `/gatepass/${passId}/reject`, { rejectionReason: reason }),
+  rejectPass: (passId, reason) =>
+    request('PATCH', `/gatepass/${passId}/reject`, { rejectionReason: reason }),
 
-  // ── Guard endpoints ──
   getGuardActivePasses: () => request('GET', '/gatepass/guard/active'),
   verifyPass: (studentId) => request('GET', `/gatepass/verify/${studentId}`),
+  checkOutPass: (passId) => request('POST', `/gatepass/${passId}/checkout`),
+  checkInPass: (passId) => request('POST', `/gatepass/${passId}/checkin`),
 
-  // ── Log endpoints ──
   getLogFiles: () => request('GET', '/gatepass/logs'),
   getLogFile: (fileName) => request('GET', `/gatepass/logs/${fileName}`),
 
-  // ── Admin / Testing ──
+  getNotifications: (portal, studentId) => {
+    const qs =
+      `?portal=${portal}` + (studentId ? `&studentId=${encodeURIComponent(studentId)}` : '');
+    return request('GET', `/notification${qs}`);
+  },
+  markNotificationRead: (id) => request('POST', `/notification/${id}/read`),
+  markAllNotificationsRead: (portal, studentId) => {
+    const qs =
+      `?portal=${portal}` + (studentId ? `&studentId=${encodeURIComponent(studentId)}` : '');
+    return request('POST', `/notification/read-all${qs}`);
+  },
+
   resetDatabase: () => request('POST', '/admin/reset'),
+  seedMockData: (count = 10) => request('POST', `/admin/seed?count=${count}`),
 };
 
-export { api, ApiError };
+export { ApiError };

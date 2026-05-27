@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import clsx from 'clsx';
 import StatusBadge from '../common/StatusBadge';
 import SkeletonCard from '../common/SkeletonCard';
 
-function formatDate(dateStr) {
-  if (!dateStr) return '-';
+function fmt(dateStr) {
+  if (!dateStr) return '—';
   return new Date(dateStr).toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -18,18 +19,18 @@ function ArchivedRecords({ passes, loading, onSearch }) {
 
   function handleSearch(e) {
     e.preventDefault();
-    if (onSearch) onSearch(searchId.trim());
+    onSearch?.(searchId.trim());
   }
 
   function handleClear() {
     setSearchId('');
-    if (onSearch) onSearch('');
+    onSearch?.('');
   }
 
   if (loading) {
     return (
       <div>
-        <h3 style={styles.heading}>Archived Records</h3>
+        <h3 className="text-lg font-bold text-brand mb-4">Archived Records</h3>
         <SkeletonCard type="table" />
       </div>
     );
@@ -37,18 +38,24 @@ function ArchivedRecords({ passes, loading, onSearch }) {
 
   return (
     <div>
-      <div style={styles.header}>
-        <h3 style={styles.heading}>Archived Records</h3>
-        <form onSubmit={handleSearch} style={styles.searchForm}>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <h3 className="text-lg font-bold text-brand">Archived Records</h3>
+        <form onSubmit={handleSearch} className="flex gap-2 items-center w-full sm:w-auto">
           <input
             placeholder="Search by Roll Number"
             value={searchId}
-            onChange={e => setSearchId(e.target.value)}
-            style={styles.searchInput}
+            onChange={(e) => setSearchId(e.target.value)}
+            className="input flex-1 sm:w-48 sm:flex-initial text-sm"
           />
-          <button type="submit" style={styles.searchBtn}>Search</button>
+          <button type="submit" className="btn-primary text-sm py-2 whitespace-nowrap">
+            Search
+          </button>
           {searchId && (
-            <button type="button" onClick={handleClear} style={styles.clearBtn}>
+            <button
+              type="button"
+              onClick={handleClear}
+              className="btn border border-slate-300 bg-white text-slate-600 text-sm py-2"
+            >
               Clear
             </button>
           )}
@@ -56,66 +63,64 @@ function ArchivedRecords({ passes, loading, onSearch }) {
       </div>
 
       {!passes || passes.length === 0 ? (
-        <div style={styles.emptyState}>
-          <span style={styles.emptyIcon}>&#128451;</span>
-          <p style={styles.emptyText}>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+          <div className="text-4xl mb-3">🗄️</div>
+          <p className="text-sm font-semibold text-slate-600">
             {searchId ? `No records found for "${searchId}"` : 'No archived records'}
           </p>
-          <p style={styles.emptySubtext}>
+          <p className="text-xs text-slate-400 mt-1">
             {searchId ? 'Try a different roll number' : 'Approved/rejected passes will appear here'}
           </p>
         </div>
       ) : (
-        <div style={styles.tableWrap}>
-          <table style={styles.table}>
+        <div className="card overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
             <thead>
-              <tr>
-                <th style={styles.th}>#</th>
-                <th style={styles.th}>Student</th>
-                <th style={styles.th}>Room</th>
-                <th style={styles.th}>Destination</th>
-                <th style={styles.th}>Depart</th>
-                <th style={styles.th}>Return</th>
-                <th style={styles.th}>Status</th>
-                <th style={styles.th}>Approved At</th>
-                <th style={styles.th}>Reason</th>
+              <tr className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                {['#', 'Student', 'Room', 'Destination', 'Depart', 'Return', 'Status', 'Approved At', 'Reason'].map(
+                  (h) => (
+                    <th key={h} className="px-3 py-2.5 border-b-2 border-slate-200 whitespace-nowrap">
+                      {h}
+                    </th>
+                  )
+                )}
               </tr>
             </thead>
             <tbody>
               {passes.map((pass, idx) => (
                 <tr
                   key={pass.passId}
-                  style={{
-                    ...styles.tr,
-                    animation: `fadeIn 0.2s ease ${idx * 0.03}s both`,
-                    background: pass.status === 'REJECTED' ? '#fff5f5' : pass.status === 'APPROVED' ? '#f0fff4' : 'transparent',
-                  }}
+                  className={clsx(
+                    'border-b border-slate-100 hover:bg-slate-50/80',
+                    pass.status === 'REJECTED' && 'bg-rose-50/50',
+                    pass.status === 'APPROVED' && 'bg-emerald-50/50'
+                  )}
+                  style={{ animation: `fade-in 0.2s ease ${idx * 0.03}s both` }}
                 >
-                  <td style={styles.td}>{pass.passId}</td>
-                  <td style={styles.td}>{pass.studentId}</td>
-                  <td style={styles.td}>{pass.roomNumber}</td>
-                  <td style={styles.td}>{pass.destination}</td>
-                  <td style={styles.td}>{formatDate(pass.outboundAt)}</td>
-                  <td style={styles.td}>{formatDate(pass.inboundAt)}</td>
-                  <td style={styles.td}>
+                  <td className="px-3 py-2">{pass.passId}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{pass.studentId}</td>
+                  <td className="px-3 py-2">{pass.roomNumber}</td>
+                  <td className="px-3 py-2">{pass.destination}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{fmt(pass.outboundAt)}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{fmt(pass.inboundAt)}</td>
+                  <td className="px-3 py-2">
                     <StatusBadge status={pass.status} size="sm" />
                   </td>
-                  <td style={styles.td}>{formatDate(pass.approvedAt)}</td>
-                  <td style={{
-                    ...styles.td,
-                    color: pass.rejectionReason ? '#dc3545' : '#6c757d',
-                    maxWidth: '150px',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}>
-                    {pass.rejectionReason || '-'}
+                  <td className="px-3 py-2 whitespace-nowrap">{fmt(pass.approvedAt)}</td>
+                  <td
+                    className={clsx(
+                      'px-3 py-2 max-w-[150px] truncate',
+                      pass.rejectionReason ? 'text-rose-600' : 'text-slate-400'
+                    )}
+                    title={pass.rejectionReason || ''}
+                  >
+                    {pass.rejectionReason || '—'}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div style={styles.tableFooter}>
+          <div className="px-3 py-2 text-right text-xs text-slate-400 border-t border-slate-100">
             Showing {passes.length} record{passes.length !== 1 ? 's' : ''}
           </div>
         </div>
@@ -123,72 +128,5 @@ function ArchivedRecords({ passes, loading, onSearch }) {
     </div>
   );
 }
-
-const styles = {
-  header: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    marginBottom: '16px', flexWrap: 'wrap', gap: '12px',
-  },
-  heading: {
-    fontSize: '18px', fontWeight: 600, color: '#1a1a2e',
-  },
-  searchForm: {
-    display: 'flex', gap: '8px', alignItems: 'center',
-  },
-  searchInput: {
-    padding: '7px 12px', fontSize: '13px',
-    border: '1.5px solid #ced4da', borderRadius: '6px',
-    width: '200px', outline: 'none',
-    transition: 'border-color 0.15s',
-  },
-  searchBtn: {
-    padding: '7px 14px', fontSize: '13px', fontWeight: 600,
-    cursor: 'pointer', border: 'none', background: '#1a1a2e',
-    color: '#fff', borderRadius: '6px',
-  },
-  clearBtn: {
-    padding: '7px 14px', fontSize: '13px', cursor: 'pointer',
-    border: '1px solid #ced4da', background: '#fff',
-    borderRadius: '6px', color: '#495057',
-  },
-  tableWrap: {
-    overflowX: 'auto', background: '#fff',
-    borderRadius: '10px', border: '1px solid #e9ecef',
-  },
-  table: {
-    width: '100%', borderCollapse: 'collapse', fontSize: '13px',
-  },
-  th: {
-    textAlign: 'left', padding: '10px 12px',
-    background: '#f8f9fa', color: '#495057', fontWeight: 600,
-    borderBottom: '2px solid #dee2e6',
-    whiteSpace: 'nowrap', fontSize: '12px',
-  },
-  tr: {
-    borderBottom: '1px solid #e9ecef',
-    transition: 'background 0.15s',
-  },
-  td: {
-    padding: '9px 12px', color: '#212529', verticalAlign: 'top',
-  },
-  tableFooter: {
-    padding: '8px 12px', fontSize: '12px', color: '#adb5bd',
-    borderTop: '1px solid #e9ecef', textAlign: 'right',
-  },
-  emptyState: {
-    padding: '50px 20px', textAlign: 'center',
-    background: '#fff', borderRadius: '12px',
-    border: '1px dashed #ced4da',
-  },
-  emptyIcon: {
-    fontSize: '40px', display: 'block', marginBottom: '12px',
-  },
-  emptyText: {
-    fontSize: '15px', fontWeight: 600, color: '#495057', marginBottom: '4px',
-  },
-  emptySubtext: {
-    fontSize: '13px', color: '#adb5bd',
-  },
-};
 
 export default ArchivedRecords;

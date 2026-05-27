@@ -28,4 +28,10 @@ Thumbs.db
 
 # Frontend build
 frontend/build/
+frontend/dist/
+frontend/dev-dist/
 frontend/gatepass-ui/build/
+
+# Misc
+backend.err
+*.err

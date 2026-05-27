@@ -15,6 +15,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<GatePassService>();
+builder.Services.AddScoped<NotificationService>();
 builder.Services.AddSingleton<ErrorLogger>();
 
 builder.Services.AddCors(options =>
@@ -44,6 +45,31 @@ using (var scope = app.Services.CreateScope())
     try
     {
         db.Database.EnsureCreated();
+
+        // Create Notifications table if it doesn't exist (EnsureCreated won't add new tables to existing DB)
+        db.Database.ExecuteSqlRaw(@"
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Notifications')
+            BEGIN
+                CREATE TABLE [Notifications] (
+                    [NotificationId] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    [Portal] NVARCHAR(20) NOT NULL,
+                    [StudentId] NVARCHAR(50) NOT NULL DEFAULT '',
+                    [Title] NVARCHAR(100) NOT NULL,
+                    [Message] NVARCHAR(500) NOT NULL,
+                    [Type] NVARCHAR(20) NOT NULL DEFAULT 'info',
+                    [CreatedAt] DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
+                    [IsRead] BIT NOT NULL DEFAULT 0
+                );
+            END
+        ");
+
+        // Add CheckedOutAt / CheckedInAt columns to GatePasses if they don't exist yet
+        db.Database.ExecuteSqlRaw(@"
+            IF COL_LENGTH('GatePasses', 'CheckedOutAt') IS NULL
+                ALTER TABLE [GatePasses] ADD [CheckedOutAt] DATETIME NULL;
+            IF COL_LENGTH('GatePasses', 'CheckedInAt') IS NULL
+                ALTER TABLE [GatePasses] ADD [CheckedInAt] DATETIME NULL;
+        ");
     }
     catch (Exception ex)
     {

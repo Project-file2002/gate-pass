@@ -44,4 +44,8 @@ public class GatePass
 
     [MaxLength(200)]
     public string? RejectionReason { get; set; }
+
+    public DateTime? CheckedOutAt { get; set; }
+
+    public DateTime? CheckedInAt { get; set; }
 }

@@ -16,7 +16,11 @@ public class GatePassResponseDto
     public DateTime? ApprovedAt { get; set; }
     public DateTime? RejectedAt { get; set; }
     public string? RejectionReason { get; set; }
+    public DateTime? CheckedOutAt { get; set; }
+    public DateTime? CheckedInAt { get; set; }
     public bool CanEdit => Status == PassStatus.Pending;
+    public bool IsCheckedOut => CheckedOutAt != null && CheckedInAt == null;
+    public bool IsCompleted => CheckedInAt != null;
 
     public static GatePassResponseDto FromEntity(GatePass entity) => new()
     {
@@ -31,6 +35,8 @@ public class GatePassResponseDto
         CreatedAt = entity.CreatedAt,
         ApprovedAt = entity.ApprovedAt,
         RejectedAt = entity.RejectedAt,
-        RejectionReason = entity.RejectionReason
+        RejectionReason = entity.RejectionReason,
+        CheckedOutAt = entity.CheckedOutAt,
+        CheckedInAt = entity.CheckedInAt
     };
 }
