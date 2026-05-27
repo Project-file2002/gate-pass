@@ -84,6 +84,25 @@ export const api = {
 
   resetDatabase: () => request('POST', '/admin/reset'),
   seedMockData: (count = 10) => request('POST', `/admin/seed?count=${count}`),
+
+  adminLogin: (username, password) =>
+    request('POST', '/admin/login', { username, password }),
+
+  getWardens: () => request('GET', '/warden'),
+  createWarden: (payload) => request('POST', '/warden', payload),
+  deleteWarden: (wardenId) => request('DELETE', `/warden/${wardenId}`),
+  toggleWarden: (wardenId) => request('PATCH', `/warden/${wardenId}/toggle`),
+  wardenLogin: (wardenId) => request('POST', '/warden/login', { wardenId }),
+
+  getStudents: (wardenId) => {
+    const qs = wardenId ? `?wardenId=${encodeURIComponent(wardenId)}` : '';
+    return request('GET', `/student${qs}`);
+  },
+  studentExists: (studentId) => request('GET', `/student/${encodeURIComponent(studentId)}/exists`),
+  uploadStudents: (wardenId, rows) =>
+    request('POST', '/student/bulk', { wardenId, rows }),
+  deleteStudent: (studentId) => request('DELETE', `/student/${encodeURIComponent(studentId)}`),
+  toggleStudent: (studentId) => request('PATCH', `/student/${encodeURIComponent(studentId)}/toggle`),
 };
 
 export { ApiError };

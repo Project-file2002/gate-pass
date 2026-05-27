@@ -10,12 +10,43 @@ public class AdminController : ControllerBase
     private readonly GatePassService _service;
     private readonly ErrorLogger _errorLogger;
     private readonly NotificationService _notificationService;
+    private readonly IConfiguration _configuration;
 
-    public AdminController(GatePassService service, ErrorLogger errorLogger, NotificationService notificationService)
+    public AdminController(
+        GatePassService service,
+        ErrorLogger errorLogger,
+        NotificationService notificationService,
+        IConfiguration configuration)
     {
         _service = service;
         _errorLogger = errorLogger;
         _notificationService = notificationService;
+        _configuration = configuration;
+    }
+
+    public record AdminLoginDto(string Username, string Password);
+
+    [HttpPost("login")]
+    public ActionResult Login([FromBody] AdminLoginDto dto)
+    {
+        var expectedUser = _configuration["Admin:Username"] ?? "admin";
+        var expectedPass = _configuration["Admin:Password"] ?? "admin123";
+
+        if (string.IsNullOrWhiteSpace(dto.Username) || string.IsNullOrWhiteSpace(dto.Password))
+            return BadRequest(new { error = "Username and password are required." });
+
+        if (!string.Equals(dto.Username.Trim(), expectedUser, StringComparison.OrdinalIgnoreCase)
+            || dto.Password != expectedPass)
+        {
+            return Unauthorized(new { error = "Invalid admin credentials." });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            username = expectedUser,
+            issuedAt = DateTime.UtcNow
+        });
     }
 
     [HttpPost("reset")]

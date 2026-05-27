@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { useToast } from '../common/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useActivePass, useStudentPasses } from '../../queries/passes';
+import { api } from '../../services/api';
 import StatusBadge from '../common/StatusBadge';
 import OutingRequestForm from './OutingRequestForm';
 import PassHistory from './PassHistory';
@@ -10,22 +11,44 @@ import PassHistory from './PassHistory';
 function StudentDashboard() {
   const { studentId, loginStudent, logoutStudent } = useAuth();
   const [draftId, setDraftId] = useState('');
+  const [checking, setChecking] = useState(false);
   const toast = useToast();
 
   const activeQuery = useActivePass(studentId);
   const passesQuery = useStudentPasses(studentId);
 
+  async function handleLogin(e) {
+    e.preventDefault();
+    const id = draftId.trim();
+    if (!id) return;
+    setChecking(true);
+    try {
+      const res = await api.studentExists(id);
+      if (!res.exists) {
+        toast(
+          'Student ID not found. Ask your warden to enroll you via the roster upload.',
+          'error'
+        );
+        return;
+      }
+      if (!res.active) {
+        toast('Your student account has been blocked by the warden.', 'error');
+        return;
+      }
+      loginStudent(id);
+      toast(`Welcome, ${res.student?.name || id}!`, 'success');
+    } catch (err) {
+      toast(err.message || 'Login failed', 'error');
+    } finally {
+      setChecking(false);
+    }
+  }
+
   if (!studentId) {
     return (
       <div className="min-h-[calc(100vh-56px)] flex items-center justify-center bg-brand-gradient px-4">
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const id = draftId.trim();
-            if (!id) return;
-            loginStudent(id);
-            toast(`Welcome, ${id}!`, 'info');
-          }}
+          onSubmit={handleLogin}
           className="card-padded w-full max-w-sm text-center animate-fade-in"
         >
           <div className="text-5xl mb-3">📋</div>
@@ -39,9 +62,12 @@ function StudentDashboard() {
             required
             className="input text-center font-mono tracking-widest"
           />
-          <button type="submit" className="btn-primary w-full mt-3 py-3">
-            Continue
+          <button type="submit" disabled={checking} className="btn-primary w-full mt-3 py-3">
+            {checking ? 'Checking…' : 'Continue'}
           </button>
+          <p className="mt-4 text-[11px] text-slate-400">
+            Only students enrolled by the warden can sign in.
+          </p>
         </form>
       </div>
     );

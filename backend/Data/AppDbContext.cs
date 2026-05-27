@@ -10,6 +10,8 @@ public class AppDbContext : DbContext
     public DbSet<GatePass> GatePasses => Set<GatePass>();
     public DbSet<ErrorLog> ErrorLogs => Set<ErrorLog>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Warden> Wardens => Set<Warden>();
+    public DbSet<Student> Students => Set<Student>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

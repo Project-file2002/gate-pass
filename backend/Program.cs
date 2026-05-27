@@ -70,6 +70,40 @@ using (var scope = app.Services.CreateScope())
             IF COL_LENGTH('GatePasses', 'CheckedInAt') IS NULL
                 ALTER TABLE [GatePasses] ADD [CheckedInAt] DATETIME NULL;
         ");
+
+        // Wardens table (admin-managed)
+        db.Database.ExecuteSqlRaw(@"
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Wardens')
+            BEGIN
+                CREATE TABLE [Wardens] (
+                    [WardenId] NVARCHAR(20) NOT NULL PRIMARY KEY,
+                    [Name] NVARCHAR(100) NOT NULL,
+                    [Email] NVARCHAR(150) NOT NULL DEFAULT '',
+                    [Phone] NVARCHAR(20) NOT NULL DEFAULT '',
+                    [HostelBlock] NVARCHAR(100) NOT NULL DEFAULT '',
+                    [IsActive] BIT NOT NULL DEFAULT 1,
+                    [CreatedAt] DATETIME2 NOT NULL DEFAULT GETUTCDATE()
+                );
+            END
+        ");
+
+        // Students table (warden-managed, Excel-uploaded roster)
+        db.Database.ExecuteSqlRaw(@"
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Students')
+            BEGIN
+                CREATE TABLE [Students] (
+                    [StudentId] NVARCHAR(50) NOT NULL PRIMARY KEY,
+                    [Name] NVARCHAR(100) NOT NULL DEFAULT '',
+                    [RoomNumber] NVARCHAR(10) NOT NULL DEFAULT '',
+                    [Email] NVARCHAR(150) NOT NULL DEFAULT '',
+                    [Phone] NVARCHAR(20) NOT NULL DEFAULT '',
+                    [Course] NVARCHAR(100) NOT NULL DEFAULT '',
+                    [AddedByWardenId] NVARCHAR(20) NOT NULL DEFAULT '',
+                    [IsActive] BIT NOT NULL DEFAULT 1,
+                    [CreatedAt] DATETIME2 NOT NULL DEFAULT GETUTCDATE()
+                );
+            END
+        ");
     }
     catch (Exception ex)
     {

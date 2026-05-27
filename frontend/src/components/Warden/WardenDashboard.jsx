@@ -1,29 +1,37 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { useToast } from '../common/Toast';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   usePendingPasses,
   useArchivedPasses,
   useApprovePass,
   useRejectPass,
 } from '../../queries/passes';
+import { useStudents } from '../../queries/students';
 import PendingQueue from './PendingQueue';
 import ArchivedRecords from './ArchivedRecords';
+import StudentManager from './StudentManager';
+import WardenLogin from './WardenLogin';
 
 function WardenDashboard() {
+  const { warden, logoutWarden } = useAuth();
   const [tab, setTab] = useState('pending');
   const [searchStudentId, setSearchStudentId] = useState('');
   const toast = useToast();
 
-  const pendingQuery = usePendingPasses();
+  const pendingQuery = usePendingPasses({ enabled: Boolean(warden) });
   const archivedQuery = useArchivedPasses(searchStudentId, {
-    enabled: tab === 'archived',
+    enabled: Boolean(warden) && tab === 'archived',
   });
+  const studentsQuery = useStudents(undefined, { enabled: Boolean(warden) });
 
   const approveMutation = useApprovePass();
   const rejectMutation = useRejectPass();
 
   const actionLoading = approveMutation.isPending || rejectMutation.isPending;
+
+  if (!warden) return <WardenLogin />;
 
   async function handleApprove(passId) {
     try {
@@ -49,22 +57,39 @@ function WardenDashboard() {
 
   function handleManualRefresh() {
     pendingQuery.refetch();
+    studentsQuery.refetch();
     toast('Refreshed', 'info');
   }
 
   const pendingCount = pendingQuery.data?.length ?? 0;
   const archivedCount = archivedQuery.data?.length ?? 0;
+  const studentCount = studentsQuery.data?.length ?? 0;
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-5">
         <div className="min-w-0">
           <h2 className="text-xl sm:text-2xl font-bold text-brand">Warden Control Console</h2>
-          <p className="text-xs text-slate-500">Hostel Outing Management · Auto-refreshing every 10s</p>
+          <p className="text-xs text-slate-500">
+            <span className="font-mono">{warden.wardenId}</span> · {warden.name}
+            {warden.hostelBlock ? ` · ${warden.hostelBlock}` : ''}
+          </p>
         </div>
-        <button type="button" onClick={handleManualRefresh} className="btn-outline text-sm">
-          Refresh Now
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={handleManualRefresh} className="btn-outline text-sm">
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              logoutWarden();
+              toast('Signed out', 'info');
+            }}
+            className="btn border border-slate-300 bg-white text-slate-700 text-sm py-2 hover:bg-slate-50"
+          >
+            Logout
+          </button>
+        </div>
       </div>
 
       <div className="flex w-full sm:inline-flex sm:w-auto rounded-xl border border-slate-200 bg-white p-1 mb-5 overflow-x-auto scrollbar-none">
@@ -81,6 +106,13 @@ function WardenDashboard() {
           label="Archived Records"
           count={archivedCount}
           countClass="bg-slate-500 text-white"
+        />
+        <TabButton
+          active={tab === 'students'}
+          onClick={() => setTab('students')}
+          label="Manage Students"
+          count={studentCount}
+          countClass="bg-emerald-500 text-white"
         />
       </div>
 
@@ -100,6 +132,7 @@ function WardenDashboard() {
           onSearch={handleSearch}
         />
       )}
+      {tab === 'students' && <StudentManager wardenId={warden.wardenId} />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ const PORTALS = [
   { key: 'warden', label: 'Warden', icon: '👤', filled: false },
   { key: 'guard', label: 'Security', icon: '🛡️', filled: true },
   { key: 'parent', label: 'Parent', icon: '👨‍👩‍👧', filled: false },
+  { key: 'admin', label: 'Admin', icon: '🛠️', filled: false },
 ];
 
 function PortalSelect() {

@@ -12,6 +12,7 @@ const PORTAL_META = {
   warden: { label: 'Warden', icon: '👤' },
   guard: { label: 'Security', icon: '🛡️' },
   parent: { label: 'Parent', icon: '👨‍👩‍👧' },
+  admin: { label: 'Admin', icon: '🛠️' },
 };
 
 function PortalLayout() {

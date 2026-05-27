@@ -5,6 +5,7 @@ import StudentDashboard from './components/Student/StudentDashboard';
 import WardenDashboard from './components/Warden/WardenDashboard';
 import GuardDashboard from './components/Guard/GuardDashboard';
 import ParentDashboard from './components/Parent/ParentDashboard';
+import AdminDashboard from './components/Admin/AdminDashboard';
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
         <Route path="/warden" element={<WardenDashboard />} />
         <Route path="/guard" element={<GuardDashboard />} />
         <Route path="/parent" element={<ParentDashboard />} />
+        <Route path="/admin" element={<AdminDashboard />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
